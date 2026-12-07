@@ -132,8 +132,10 @@ def write_outputs(outdir, gpas, ranked_by_class, dist, n_students):
 
 
 class MemorySampler(threading.Thread):
-    """Samples the RAM used by this process + all its children (sum of RSS, in MB)
-    every 5 ms and keeps the maximum. Needs psutil (as the assignment says)."""
+    """Samples the RAM used by this process + all its children every 5 ms and keeps the maximum (MB).
+    Uses PSS (proportional set size) on Linux: pages shared between forked processes are counted
+    ONCE in total (plain RSS would count the shared input arrays again in every worker).
+    Falls back to RSS if PSS is not available. Needs psutil."""
 
     def __init__(self):
         super().__init__(daemon=True)
@@ -142,13 +144,20 @@ class MemorySampler(threading.Thread):
         self.peak = 0.0
         self.running = True
 
+    @staticmethod
+    def _mem(proc):
+        try:
+            return proc.memory_full_info().pss
+        except Exception:
+            return proc.memory_info().rss
+
     def run(self):
         while self.running:
             try:
-                total = self.p.memory_info().rss
+                total = self._mem(self.p)
                 for ch in self.p.children(recursive=True):
                     try:
-                        total += ch.memory_info().rss
+                        total += self._mem(ch)
                     except Exception:
                         pass
                 self.peak = max(self.peak, total / 1e6)

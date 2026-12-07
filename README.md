@@ -2,7 +2,7 @@
 Needs: Ubuntu, Python 3.10+, at least 4 cores.  `pip install psutil matplotlib python-docx`
 
 ```
-python3 generate.py --reg 235205 --out input.csv        # creates input.csv (N = 1,200,000 for d = 5)
+python3 find_size.py --reg 235205                        # size rule: N=(d+1)*200000, +1,000,000 until serial >= 2 s; writes input.csv
 python3 serial.py input.csv out_serial                  # serial reference, prints PROCESSING_TIME and PEAK_MB
 python3 parallel.py input.csv out_parallel --workers 4  # parallel version
 diff -r out_serial out_parallel                         # no output = identical
